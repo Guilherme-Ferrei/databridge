@@ -1,0 +1,3 @@
+import { expect, test } from "@playwright/test";
+test("demo user reaches the real dashboard and migration workflow",async({page})=>{await page.goto("/login");await page.getByLabel("E-mail").fill("demo@databridge.local");await page.getByLabel("Senha").fill("DataBridgeDemo!2026");await page.getByRole("button",{name:/Entrar no DataBridge/}).click();await expect(page).toHaveURL(/dashboard/);await expect(page.getByText("Seus dados, em movimento.")).toBeVisible();await expect(page.getByText("4 conexões configuradas")).toBeVisible();await page.getByRole("link",{name:/Nova migração/}).first().click();await expect(page.getByText("Defina o fluxo de dados")).toBeVisible();});
+

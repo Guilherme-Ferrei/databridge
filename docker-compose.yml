@@ -1,0 +1,58 @@
+name: databridge
+services:
+  metadata-db:
+    image: postgres:17-alpine
+    environment: { POSTGRES_DB: databridge, POSTGRES_USER: databridge, POSTGRES_PASSWORD: "${METADATA_DB_PASSWORD:-metadata_demo_password}" }
+    volumes: [metadata-data:/var/lib/postgresql/data]
+    healthcheck: { test: ["CMD-SHELL", "pg_isready -U databridge -d databridge"], interval: 5s, timeout: 3s, retries: 20 }
+    networks: [control]
+  source-postgres:
+    image: postgres:17-alpine
+    environment: { POSTGRES_DB: source, POSTGRES_USER: source_reader, POSTGRES_PASSWORD: "${DEMO_DB_PASSWORD:-demo_source_password}" }
+    volumes: [./demo/postgres-init.sql:/docker-entrypoint-initdb.d/01-seed.sql:ro, source-pg-data:/var/lib/postgresql/data]
+    healthcheck: { test: ["CMD-SHELL", "pg_isready -U source_reader -d source"], interval: 5s, timeout: 3s, retries: 20 }
+    networks: [data]
+  source-mysql:
+    image: mysql:8.4
+    environment: { MYSQL_DATABASE: source, MYSQL_USER: source_reader, MYSQL_PASSWORD: "${DEMO_DB_PASSWORD:-demo_source_password}", MYSQL_ROOT_PASSWORD: "${MYSQL_ROOT_PASSWORD:-demo_root_password}" }
+    volumes: [./demo/mysql-init.sql:/docker-entrypoint-initdb.d/01-seed.sql:ro, source-mysql-data:/var/lib/mysql]
+    healthcheck: { test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1", "-usource_reader", "-pdemo_source_password"], interval: 5s, timeout: 5s, retries: 30 }
+    networks: [data]
+  destination-postgres:
+    image: postgres:17-alpine
+    environment: { POSTGRES_DB: destination, POSTGRES_USER: destination_writer, POSTGRES_PASSWORD: "${DESTINATION_DB_PASSWORD:-demo_destination_password}" }
+    volumes: [destination-data:/var/lib/postgresql/data]
+    healthcheck: { test: ["CMD-SHELL", "pg_isready -U destination_writer -d destination"], interval: 5s, timeout: 3s, retries: 20 }
+    networks: [data]
+  backend:
+    build: ./backend
+    environment:
+      SPRING_PROFILES_ACTIVE: demo
+      METADATA_DB_URL: jdbc:postgresql://metadata-db:5432/databridge
+      METADATA_DB_USER: databridge
+      METADATA_DB_PASSWORD: "${METADATA_DB_PASSWORD:-metadata_demo_password}"
+      JWT_SECRET: "${JWT_SECRET:-local-demo-jwt-secret-change-in-real-environments-2026}"
+      CREDENTIAL_ENCRYPTION_KEY: "${CREDENTIAL_ENCRYPTION_KEY:-3q2-7w8R9sT0uV1xY2zA3bC4dE5fG6hI7jK8lM9nO0Q=}"
+      ALLOWED_ORIGINS: http://localhost:5174,http://127.0.0.1:5174
+      ALLOW_PRIVATE_DATABASE_HOSTS: "true"
+      SQLITE_ROOT: /demo
+      DEMO_DB_PASSWORD: "${DEMO_DB_PASSWORD:-demo_source_password}"
+      DESTINATION_DB_PASSWORD: "${DESTINATION_DB_PASSWORD:-demo_destination_password}"
+    volumes: [sqlite-demo:/demo]
+    depends_on:
+      metadata-db: { condition: service_healthy }
+      source-postgres: { condition: service_healthy }
+      source-mysql: { condition: service_healthy }
+      destination-postgres: { condition: service_healthy }
+    healthcheck: { test: ["CMD", "wget", "-qO-", "http://127.0.0.1:8080/actuator/health/readiness"], interval: 10s, timeout: 5s, retries: 20 }
+    networks: [control, data]
+  frontend:
+    build: ./frontend
+    ports: ["5174:8080"]
+    depends_on: { backend: { condition: service_healthy } }
+    networks: [control]
+networks:
+  control: { internal: false }
+  data: { internal: true }
+volumes: { metadata-data: {}, source-pg-data: {}, source-mysql-data: {}, destination-data: {}, sqlite-demo: {} }
+
