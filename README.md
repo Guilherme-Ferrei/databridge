@@ -74,4 +74,3 @@ Swagger: `http://localhost:5174/docs` quando acessado diretamente pelo backend e
 
 Licença: [MIT](LICENSE).
 
-
