@@ -34,7 +34,7 @@ databridge:
   jwt-secret: ${JWT_SECRET:local-development-secret-must-be-replaced-1234567890}
   jwt-expiration-minutes: 60
   credential-key: ${CREDENTIAL_ENCRYPTION_KEY:3q2-7w8R9sT0uV1xY2zA3bC4dE5fG6hI7jK8lM9nO0Q=}
-  allowed-origins: ${ALLOWED_ORIGINS:http://localhost:5173}
+  allowed-origins: ${ALLOWED_ORIGINS:http://localhost:5174,http://127.0.0.1:5174}
   allow-private-database-hosts: ${ALLOW_PRIVATE_DATABASE_HOSTS:true}
   connect-timeout-seconds: 5
   sqlite-root: ${SQLITE_ROOT:./demo}
