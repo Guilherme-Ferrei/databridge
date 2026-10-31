@@ -19,6 +19,8 @@ jobs:
       - name: Test and package backend
         working-directory: backend
         run: mvn --batch-mode verify
+      - name: Install Python test runner
+        run: python -m pip install --disable-pip-version-check pytest
       - name: Test safe Python helpers
         run: python -m pytest processing
   frontend:
