@@ -1,0 +1,44 @@
+spring:
+  application:
+    name: databridge
+  datasource:
+    url: ${METADATA_DB_URL:jdbc:postgresql://localhost:5432/databridge}
+    username: ${METADATA_DB_USER:databridge}
+    password: ${METADATA_DB_PASSWORD:databridge}
+    hikari:
+      maximum-pool-size: 10
+      connection-timeout: 5000
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+  flyway:
+    enabled: true
+  batch:
+    job:
+      enabled: false
+server:
+  port: ${PORT:8080}
+  error:
+    include-message: never
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+  endpoint:
+    health:
+      probes:
+        enabled: true
+databridge:
+  jwt-secret: ${JWT_SECRET:local-development-secret-must-be-replaced-1234567890}
+  jwt-expiration-minutes: 60
+  credential-key: ${CREDENTIAL_ENCRYPTION_KEY:3q2-7w8R9sT0uV1xY2zA3bC4dE5fG6hI7jK8lM9nO0Q=}
+  allowed-origins: ${ALLOWED_ORIGINS:http://localhost:5173}
+  allow-private-database-hosts: ${ALLOW_PRIVATE_DATABASE_HOSTS:true}
+  connect-timeout-seconds: 5
+  sqlite-root: ${SQLITE_ROOT:./demo}
+springdoc:
+  swagger-ui:
+    path: /docs
+
